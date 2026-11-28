@@ -35,25 +35,6 @@ export function Lockup({ className }: { className?: string }) {
   );
 }
 
-/**
- * Petal order in MARK_PATHS is lower-left, upper-left, top, upper-right,
- * lower-right. Tokens are assigned clockwise from the top petal, so each of
- * the five assets owns one element of the emblem.
- */
-export const PETAL_FOR_TOKEN: Record<string, number> = { VOLTA: 2, MONTRA: 3, LIQUIDV: 4, POCKET: 0, BLOB: 1 };
-
-/** Emblem with one element lit: the token's place in the basket. */
-export function TokenMark({ symbol, className }: { symbol: string; className?: string }) {
-  const lit = PETAL_FOR_TOKEN[symbol];
-  return (
-    <svg viewBox={MARK_VIEWBOX} className={className} aria-hidden>
-      {MARK_PATHS.map((d, i) => (
-        <path key={i} d={d} fill={i === lit ? "#00D9ED" : "#65C8DF"} fillOpacity={i === lit ? 1 : 0.16} />
-      ))}
-    </svg>
-  );
-}
-
 /** Large glass emblem for the hero: translucent elements, inner bevel, lit rims. Decorative. */
 export function GlassMark({ className }: { className?: string }) {
   const id = useId().replace(/:/g, "");

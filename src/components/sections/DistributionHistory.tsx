@@ -1,6 +1,7 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useState } from "react";
+import { TokenIcon } from "@/components/brand/TokenIcon";
 import { useApi } from "@/hooks/useApi";
 import { amount, dateTime, DASH, int, usd } from "@/lib/format";
 import type { HistoryData, RoundDetail } from "@/lib/types";
@@ -21,7 +22,7 @@ function RoundExpansion({ n }: { n: number }) {
       <ul className="divide-y divide-line-soft sm:hidden">
         {d.tokens.map((t) => (
           <li key={t.symbol} className="num grid grid-cols-2 gap-x-3 gap-y-1 py-2 text-[12px]">
-            <span className="font-semibold">{t.symbol}</span>
+            <span className="flex items-center gap-2 font-semibold"><TokenIcon symbol={t.symbol} className="h-4 w-4 text-accent" />{t.symbol}</span>
             <span className="text-right">{usd(t.usd, { cents: true })}</span>
             <span className="text-muted">Bought {amount(t.purchasedAmount)}</span>
             <span className="text-right text-muted">Sent {amount(t.distributedAmount)}</span>
@@ -45,7 +46,7 @@ function RoundExpansion({ n }: { n: number }) {
           <tbody>
             {d.tokens.map((t) => (
               <tr key={t.symbol} className="border-t border-line-soft">
-                <td className="py-2 font-semibold">{t.symbol}</td>
+                <td className="py-2 font-semibold"><span className="flex items-center gap-2"><TokenIcon symbol={t.symbol} className="h-4 w-4 text-accent" />{t.symbol}</span></td>
                 <td className="num py-2 text-right text-fg/85">{t.spentAmount != null ? `${amount(t.spentAmount, 4)} ${d.potSymbol}` : DASH}</td>
                 <td className="num py-2 text-right text-fg/85">{amount(t.purchasedAmount)}</td>
                 <td className="num py-2 text-right">

@@ -10,9 +10,11 @@ import { MARK_PATHS } from "./mark-paths";
 
 export interface EmblemHandle {
   dispose: () => void;
+  /** Render one frame of a seamless loop (used for video export). */
+  renderAt: (seconds: number, loopSeconds: number) => void;
 }
 
-export function mountEmblem(container: HTMLElement, opts: { animate: boolean; onReady: () => void }): EmblemHandle {
+export function mountEmblem(container: HTMLElement, opts: { animate: boolean; onReady: () => void; transparent?: boolean }): EmblemHandle {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x000000, 0);
@@ -174,7 +176,18 @@ export function mountEmblem(container: HTMLElement, opts: { animate: boolean; on
     opts.onReady();
   }
 
+  const renderAt = (sec: number, loop: number) => {
+    const a = (2 * Math.PI * sec) / loop;
+    pivot.rotation.y = Math.sin(a) * 0.34;
+    pivot.rotation.x = -0.12 + Math.sin(2 * a + 0.6) * 0.07;
+    pivot.rotation.z = Math.sin(a + 1.2) * 0.03;
+    pivot.position.y = Math.sin(2 * a) * 3.5;
+    rim.position.x = 160 + Math.sin(a) * 70;
+    renderer.render(scene, camera);
+  };
+
   return {
+    renderAt,
     dispose: () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);

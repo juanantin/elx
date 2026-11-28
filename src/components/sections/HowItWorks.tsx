@@ -1,4 +1,5 @@
 import { Mark } from "@/components/brand/Mark";
+import { TokenIcon } from "@/components/brand/TokenIcon";
 import { bps } from "@/lib/format";
 import type { PublicConfig } from "@/lib/types";
 
@@ -87,7 +88,15 @@ export function HowItWorks({ cfg }: { cfg: PublicConfig }) {
               <div>
                 <p className="text-[11px] font-medium tracking-[0.2em] text-muted">STEP {i + 1}</p>
                 <p className="mt-1 text-[16px] font-semibold leading-snug">{s.title}</p>
-                <p className="mt-1 text-[13px] text-muted">{s.sub}</p>
+                {i === 2 ? (
+                  <p className="mt-2 flex items-center gap-2 text-accent lg:justify-center" aria-label={s.sub}>
+                    {["VOLTA", "MONTRA", "LIQUIDV", "POCKET", "BLOB"].map((t) => (
+                      <TokenIcon key={t} symbol={t} className="h-5 w-5" title={t} />
+                    ))}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[13px] text-muted">{s.sub}</p>
+                )}
               </div>
             </li>
           ))}

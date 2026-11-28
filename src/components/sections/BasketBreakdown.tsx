@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { TokenIcon } from "@/components/brand/TokenIcon";
 import { useApi } from "@/hooks/useApi";
 import { bps, compactAmount, pct, price, usd } from "@/lib/format";
 import type { BasketData, PublicConfig, RangeKey } from "@/lib/types";
@@ -90,7 +91,7 @@ export function BasketBreakdown({ cfg }: { cfg: PublicConfig }) {
                   <tr key={t.symbol}>
                     <td>
                       <span className="flex items-center gap-2.5 font-semibold">
-                        <span className="h-2 w-2 rounded-full" style={{ background: TOKEN_COLORS[t.symbol] }} aria-hidden />
+                        <TokenIcon symbol={t.symbol} className="h-[18px] w-[18px]" style={{ color: TOKEN_COLORS[t.symbol] }} />
                         {t.symbol}
                       </span>
                     </td>
@@ -116,7 +117,7 @@ export function BasketBreakdown({ cfg }: { cfg: PublicConfig }) {
               <li key={t.symbol} className="py-3">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2.5 text-[14px] font-semibold">
-                    <span className="h-2 w-2 rounded-full" style={{ background: TOKEN_COLORS[t.symbol] }} aria-hidden />
+                    <TokenIcon symbol={t.symbol} className="h-[18px] w-[18px]" style={{ color: TOKEN_COLORS[t.symbol] }} />
                     {t.symbol}
                   </span>
                   <span className="num text-[14px] font-medium">{usd(r?.distributedUsd)}</span>

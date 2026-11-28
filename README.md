@@ -137,7 +137,7 @@ Without Supabase credentials, data is stored in `.data/index.json`.
 
 - The emblem lives in `src/components/brand/mark-paths.ts` (and `public/brand/elysium-index-mark.svg`). No source SVG was supplied, so it is a vector reconstruction traced from the approved mockup: five rounded pentagram elements around a pentagonal void. **If the official master SVG exists, replace these paths with it.** Every usage on the site (nav, hero, favicon, Open Graph image) reads from that one file.
 - The hero emblem is a real-time 3D glass render (three.js, `src/components/brand/emblem-scene.ts`) extruded from the same paths. It loads after first paint, pauses when off-screen, holds still under reduced motion, and falls back to the SVG glass emblem without WebGL.
-- Each basket token is shown as the emblem with its own element lit (`TokenMark`): the five elements stand for the five assets, so no token logos are invented.
+- Basket tokens use a minimalist single-color icon set (`src/components/brand/TokenIcon.tsx`), redrawn on a 24px grid from each project's official logo as supplied by the team. Icons inherit `currentColor`.
 - Colors are defined as Tailwind theme tokens in `src/app/globals.css`. Typeface: Geist.
 - Token logos are not used. The five assets appear in type only until official logos are verified.
 - The Open Graph and Twitter images are generated (`src/app/opengraph-image.tsx`). To use the X banner instead, put it at `src/app/opengraph-image.png` and delete the `.tsx`.

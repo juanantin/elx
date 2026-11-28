@@ -6,7 +6,7 @@ import { isAddress } from "viem";
 import { useApi } from "@/hooks/useApi";
 import { amount, dateTime, DASH, int, pct, usd } from "@/lib/format";
 import type { PublicConfig, WalletData } from "@/lib/types";
-import { TokenMark } from "@/components/brand/Mark";
+import { TokenIcon } from "@/components/brand/TokenIcon";
 import { Card, Freshness, Skeleton, TOKEN_COLORS, TxLink } from "@/components/ui/primitives";
 
 declare global {
@@ -176,7 +176,7 @@ export function YourRewards({ cfg }: { cfg: PublicConfig }) {
             return (
               <li key={t.symbol} className="flex items-center justify-between gap-3 py-3">
                 <span className="flex items-center gap-3 text-[14px] font-semibold">
-                  <TokenMark symbol={t.symbol} className="h-5 w-5" />
+                  <TokenIcon symbol={t.symbol} className="h-5 w-5" style={{ color: TOKEN_COLORS[t.symbol] }} />
                   {t.symbol}
                 </span>
                 {busy ? (

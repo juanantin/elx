@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useApi } from "@/hooks/useApi";
 import { amount, bps, DASH, usd } from "@/lib/format";
 import type { NextData, PotData, PublicConfig } from "@/lib/types";
-import { TokenMark } from "@/components/brand/Mark";
+import { TokenBadge } from "@/components/brand/TokenIcon";
 import { Card, Freshness, Skeleton } from "@/components/ui/primitives";
 
 function useNow(active: boolean) {
@@ -114,9 +114,7 @@ export function NextDistribution({ cfg }: { cfg: PublicConfig }) {
               const est = p?.allocations.find((a) => a.symbol === t.symbol)?.estimatedUsd;
               return (
                 <li key={t.symbol} className="flex flex-col items-center gap-2 text-center">
-                  <span className="badge h-11 w-11 sm:h-[54px] sm:w-[54px]">
-                    <TokenMark symbol={t.symbol} className="h-6 w-6 sm:h-7 sm:w-7" />
-                  </span>
+                  <TokenBadge symbol={t.symbol} />
                   <span className="text-[11px] font-semibold tracking-[0.04em] text-fg sm:text-[13px]">{t.symbol}</span>
                   <span className="num text-[11px] text-muted sm:text-[12px]">{bps(t.allocationBps)}</span>
                   <span className="num text-[11px] text-fg/80 sm:text-[13px]">{est != null ? usd(est) : DASH}</span>
