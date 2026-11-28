@@ -64,37 +64,82 @@ body {
 }
 
 @layer components {
-  /* Glass surface: subtle vertical gradient, hairline border, inner highlight. */
+  /* Glass surface: teal-tinted gradient, lit hairline border, inner highlight. */
   .surface {
     position: relative;
+    isolation: isolate;
     background:
-      linear-gradient(180deg, rgb(14 42 53 / 0.72) 0%, rgb(8 27 35 / 0.72) 100%);
-    border: 1px solid var(--color-line);
+      radial-gradient(120% 140% at 0% 0%, rgb(0 217 237 / 0.07) 0%, transparent 45%),
+      linear-gradient(165deg, rgb(15 49 60 / 0.82) 0%, rgb(9 31 40 / 0.86) 55%, rgb(7 24 31 / 0.9) 100%);
     border-radius: var(--radius-card);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.035),
-      0 20px 50px -30px rgb(0 0 0 / 0.7);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      inset 0 0 0 1px rgb(101 200 223 / 0.12),
+      0 30px 60px -34px rgb(0 0 0 / 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  /* gradient border, brighter on the upper-left edge */
+  .surface::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(150deg, rgb(120 230 245 / 0.45), rgb(27 57 68 / 0.55) 35%, rgb(27 57 68 / 0.4) 70%, rgb(0 217 237 / 0.28));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: -1;
   }
 
-  /* Featured surface with a lit lower edge, as in the hero dashboard panel. */
+  /* Featured surface with a glowing lower edge, as in the mockup's main panel. */
   .surface-lit {
-    border-color: rgb(0 217 237 / 0.28);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.04),
-      0 1px 0 0 rgb(0 217 237 / 0.35),
-      0 24px 60px -28px rgb(0 217 237 / 0.28);
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      inset 0 -30px 60px -40px rgb(0 217 237 / 0.35),
+      0 40px 90px -30px rgb(0 217 237 / 0.32),
+      0 30px 60px -34px rgb(0 0 0 / 0.85);
+  }
+  .surface-lit::before {
+    background: linear-gradient(170deg, rgb(140 236 248 / 0.55), rgb(27 57 68 / 0.5) 30%, rgb(0 217 237 / 0.35) 75%, rgb(140 240 252 / 0.95));
   }
   .surface-lit::after {
     content: "";
     position: absolute;
-    left: 6%;
-    right: 6%;
-    bottom: -1px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgb(0 217 237 / 0.9), transparent);
+    left: 4%;
+    right: 4%;
+    bottom: -2px;
+    height: 3px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, rgb(0 217 237 / 0.7) 20%, rgb(210 252 255 / 0.95) 50%, rgb(0 217 237 / 0.7) 80%, transparent);
+    filter: blur(1.5px);
+    box-shadow: 0 0 24px 4px rgb(0 217 237 / 0.45);
     pointer-events: none;
+  }
+
+  /* Round glass badge for icons. */
+  .badge {
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background:
+      radial-gradient(80% 80% at 30% 20%, rgb(120 235 248 / 0.22), transparent 60%),
+      linear-gradient(180deg, rgb(16 56 68 / 0.95), rgb(7 27 35 / 0.95));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(101 200 223 / 0.28),
+      0 0 22px -6px rgb(0 217 237 / 0.55);
+    color: var(--color-accent);
+  }
+
+  .text-gradient {
+    background: linear-gradient(180deg, #b8f8ff 0%, #2ee3f4 45%, #00c4da 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 22px rgb(0 217 237 / 0.35));
   }
 
   .eyebrow {
@@ -141,26 +186,40 @@ body {
     transform: translateY(1px);
   }
   .btn-primary {
-    background: var(--color-accent);
-    color: #032027;
-    box-shadow: 0 8px 28px -10px rgb(0 217 237 / 0.6);
+    background: linear-gradient(180deg, #4cf0ff 0%, #00d9ed 55%, #00c3d8 100%);
+    color: #021b21;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      0 0 0 1px rgb(0 217 237 / 0.6),
+      0 10px 34px -8px rgb(0 217 237 / 0.75),
+      0 0 50px -12px rgb(0 217 237 / 0.7);
   }
   .btn-primary:hover {
-    background: #3ae6f5;
-    box-shadow: 0 10px 34px -10px rgb(0 217 237 / 0.75);
+    background: linear-gradient(180deg, #7af4ff 0%, #22e3f4 55%, #00cde2 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.6),
+      0 0 0 1px rgb(0 217 237 / 0.8),
+      0 12px 40px -8px rgb(0 217 237 / 0.9),
+      0 0 60px -10px rgb(0 217 237 / 0.8);
   }
   .btn-outline {
-    border: 1px solid rgb(0 217 237 / 0.45);
+    border: 1px solid rgb(0 217 237 / 0.7);
     color: var(--color-fg);
-    background: rgb(4 16 22 / 0.35);
+    background: rgb(4 16 22 / 0.45);
+    box-shadow:
+      inset 0 0 18px -6px rgb(0 217 237 / 0.45),
+      0 0 22px -10px rgb(0 217 237 / 0.7);
   }
   .btn-outline:hover {
-    border-color: var(--color-accent);
-    background: rgb(0 217 237 / 0.06);
+    border-color: #6ef2ff;
+    background: rgb(0 217 237 / 0.08);
+    box-shadow:
+      inset 0 0 22px -6px rgb(0 217 237 / 0.6),
+      0 0 28px -8px rgb(0 217 237 / 0.8);
   }
   .btn[aria-disabled="true"],
   .btn:disabled {
-    opacity: 0.45;
+    opacity: 0.55;
     pointer-events: none;
     box-shadow: none;
   }

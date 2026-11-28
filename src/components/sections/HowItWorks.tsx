@@ -24,7 +24,7 @@ function StepIcon({ i }: { i: number }) {
     </g>,
   ];
   return (
-    <span className="grid h-14 w-14 place-items-center rounded-full border border-accent/30 bg-gradient-to-b from-accent/10 to-transparent text-accent shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_0_24px_-8px_rgba(0,217,237,0.5)]">
+    <span className="badge h-16 w-16 shrink-0">
       {i === 2 ? (
         <Mark className="h-7 w-7" />
       ) : (
@@ -59,7 +59,8 @@ export function HowItWorks({ cfg }: { cfg: PublicConfig }) {
           </linearGradient>
         </defs>
         <path d="M0 70 C 260 6, 520 0, 1440 0 L1440 420 L0 420 Z" fill="url(#hw-f)" />
-        <path d="M0 70 C 260 6, 520 0, 1440 0" fill="none" stroke="url(#hw-l)" strokeWidth="1.2" />
+        <path d="M0 70 C 260 6, 520 0, 1440 0" fill="none" stroke="#00D9ED" strokeOpacity="0.35" strokeWidth="8" style={{ filter: "blur(6px)" }} />
+        <path d="M0 70 C 260 6, 520 0, 1440 0" fill="none" stroke="url(#hw-l)" strokeWidth="1.4" />
       </svg>
 
       <div className="mx-auto grid max-w-[1200px] grid-cols-1 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[320px_1fr] lg:gap-12 lg:py-20">

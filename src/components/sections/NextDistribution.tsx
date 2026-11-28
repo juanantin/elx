@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useApi } from "@/hooks/useApi";
 import { amount, bps, DASH, usd } from "@/lib/format";
 import type { NextData, PotData, PublicConfig } from "@/lib/types";
-import { Card, Freshness, Skeleton, TOKEN_COLORS } from "@/components/ui/primitives";
+import { TokenMark } from "@/components/brand/Mark";
+import { Card, Freshness, Skeleton } from "@/components/ui/primitives";
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now());
@@ -41,9 +42,9 @@ function Countdown({ next, fallback }: { next: NextData | null; fallback: string
     <div className="flex items-start gap-2" role="timer" aria-live="off" aria-label={`${h} hours ${m} minutes ${s} seconds until next distribution`}>
       {parts.map(([v, l], i) => (
         <div key={l} className="flex items-start gap-2">
-          {i > 0 && <span className="pt-1 text-[44px] font-semibold leading-none text-fg/50 sm:text-[54px]">:</span>}
+          {i > 0 && <span className="pt-1 text-[46px] font-semibold leading-none text-fg/45 sm:text-[60px]">:</span>}
           <div className="flex flex-col items-center">
-            <span className="num text-[52px] font-semibold leading-none tracking-[-0.03em] text-fg sm:text-[64px]">{v}</span>
+            <span className="num text-[56px] font-bold leading-none tracking-[-0.035em] text-fg [text-shadow:0_0_30px_rgba(160,240,255,0.18)] sm:text-[72px]">{v}</span>
             <span className="eyebrow mt-2 !text-[10px]">{l}</span>
           </div>
         </div>
@@ -97,7 +98,7 @@ export function NextDistribution({ cfg }: { cfg: PublicConfig }) {
           {loading && !p ? (
             <Skeleton className="h-[56px] w-[220px]" />
           ) : (
-            <p className="num text-glow text-[48px] font-semibold leading-none tracking-[-0.03em] sm:text-[58px]">{usd(p?.usd)}</p>
+            <p className="num text-gradient text-[52px] font-bold leading-none tracking-[-0.035em] sm:text-[68px]">{usd(p?.usd)}</p>
           )}
           <p className="num mt-3 text-[13px] text-muted">
             {p?.amount != null ? `${amount(p.amount, 4)} ${p.symbol}` : DASH}
@@ -113,7 +114,9 @@ export function NextDistribution({ cfg }: { cfg: PublicConfig }) {
               const est = p?.allocations.find((a) => a.symbol === t.symbol)?.estimatedUsd;
               return (
                 <li key={t.symbol} className="flex flex-col items-center gap-2 text-center">
-                  <span className="h-1 w-8 rounded-full" style={{ background: TOKEN_COLORS[t.symbol] }} aria-hidden />
+                  <span className="badge h-11 w-11 sm:h-[54px] sm:w-[54px]">
+                    <TokenMark symbol={t.symbol} className="h-6 w-6 sm:h-7 sm:w-7" />
+                  </span>
                   <span className="text-[11px] font-semibold tracking-[0.04em] text-fg sm:text-[13px]">{t.symbol}</span>
                   <span className="num text-[11px] text-muted sm:text-[12px]">{bps(t.allocationBps)}</span>
                   <span className="num text-[11px] text-fg/80 sm:text-[13px]">{est != null ? usd(est) : DASH}</span>
