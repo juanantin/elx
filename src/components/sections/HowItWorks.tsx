@@ -1,5 +1,6 @@
 import { Mark } from "@/components/brand/Mark";
 import { TokenIcon } from "@/components/brand/TokenIcon";
+import { HowItWorksVideo } from "./HowItWorksVideo";
 import { bps } from "@/lib/format";
 import type { PublicConfig } from "@/lib/types";
 
@@ -101,6 +102,10 @@ export function HowItWorks({ cfg }: { cfg: PublicConfig }) {
             </li>
           ))}
         </ol>
+      </div>
+
+      <div className="mx-auto max-w-[1200px] px-4 pb-6 sm:px-6">
+        <HowItWorksVideo />
       </div>
 
       <div className="mx-auto max-w-[1200px] px-4 pb-14 sm:px-6">
