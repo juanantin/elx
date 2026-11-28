@@ -172,7 +172,9 @@ export async function runIndexer(opts: { maxBlocks?: number } = {}): Promise<Ind
   const maxBlocks = opts.maxBlocks ?? config.indexer.maxBlocksPerRun;
   const distributors = config.rewards.distributors;
   const distSet = new Set(distributors.map((a) => a.toLowerCase()));
-  const spenders = new Set([...distSet, ...(config.rewards.feeCollector ? [config.rewards.feeCollector.toLowerCase()] : [])]);
+  const spenders = new Set([...distSet, ...config.rewards.feeCollectors.map((a) => a.toLowerCase())]);
+  // Transfers to excluded wallets (routers, pools, protocol contracts) are never holder payouts.
+  const excludedSet = new Set(config.rewards.excludedWallets.map((a) => a.toLowerCase()));
   const basket = config.rewards.basket;
   const byAddr = tokenBySymbolAddress(basket);
   const tokenAddrs = basket.map((t) => t.address!).filter(Boolean);
@@ -224,7 +226,7 @@ export async function runIndexer(opts: { maxBlocks?: number } = {}): Promise<Ind
     for (const l of outLogs) {
       const token = byAddr.get(l.address.toLowerCase());
       const toAddr = l.args.to.toLowerCase();
-      if (!token || distSet.has(toAddr) || l.args.value === 0n) continue;
+      if (!token || distSet.has(toAddr) || excludedSet.has(toAddr) || l.args.value < config.indexer.dustWei) continue;
       const time = times.get(l.blockNumber)!;
       payouts.push({
         txHash: l.transactionHash,

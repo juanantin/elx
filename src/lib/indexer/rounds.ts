@@ -66,9 +66,16 @@ export async function buildRounds(store: Store, headTime: number): Promise<numbe
         }
       }
       if (distributed == null && purchased == null) continue;
-      const priceUsd = await store.nearestPrice(t.symbol as BasketSymbol, last.blockTime, tol);
+      let priceUsd = await store.nearestPrice(t.symbol as BasketSymbol, last.blockTime, tol);
+      let priceEstimated = false;
+      if (priceUsd == null) {
+        // History indexed before price snapshots existed: use the closest
+        // later snapshot (normally the current price) and flag it.
+        priceUsd = await store.nearestPrice(t.symbol as BasketSymbol, last.blockTime, 10 * 365 * 86_400);
+        priceEstimated = priceUsd != null;
+      }
       const usd = distributed != null && priceUsd != null ? rawToNumber(distributed, t.decimals) * priceUsd : null;
-      tokens.push({ symbol: t.symbol, distributed: distributed ?? "0", purchased, spent, recipients, priceUsd, usd });
+      tokens.push({ symbol: t.symbol, distributed: distributed ?? "0", purchased, spent, recipients, priceUsd, usd, priceEstimated });
     }
 
     const distributedTokens = tokens.filter((t) => t.distributed !== "0");
@@ -76,7 +83,7 @@ export async function buildRounds(store: Store, headTime: number): Promise<numbe
       ? distributedTokens.reduce((s, t) => s + (t.usd ?? 0), 0)
       : null;
     const spentTotal = ownPurchases.reduce<string | null>((s, p) => add(s, p.spent), null);
-    const potPrice = spentTotal != null ? await store.nearestPrice("POT", last.blockTime, tol) : null;
+    const potPrice = spentTotal != null ? (await store.nearestPrice("POT", last.blockTime, tol)) ?? (await store.nearestPrice("POT", last.blockTime, 10 * 365 * 86_400)) : null;
     const spentUsd = spentTotal != null && potPrice != null ? rawToNumber(spentTotal, config.rewards.pot.decimals) * potPrice : null;
 
     const round: RoundRecord = {
@@ -87,6 +94,7 @@ export async function buildRounds(store: Store, headTime: number): Promise<numbe
       lastBlock: last.blockNumber,
       recipients: await store.distinctRecipients(cluster.map((c) => c.txHash)),
       totalUsd,
+      priceEstimated: tokens.some((t) => t.priceEstimated),
       spent: spentTotal,
       spentUsd,
       tokens,

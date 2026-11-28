@@ -1,10 +1,11 @@
 import "server-only";
 import { getAddress, isAddress, type Address } from "viem";
+import { DEPLOYMENT } from "./deployment";
 import { BASKET, type BasketSymbol } from "./tokens";
 
 /**
- * Centralized configuration. Everything comes from environment variables;
- * nothing chain-specific is hardcoded unless it is a verified public fact.
+ * Centralized configuration. Each key is read from the environment first,
+ * then from the verified deployment values in ./deployment.ts.
  * See `.env.example` for documentation of every key.
  */
 
@@ -29,7 +30,7 @@ export interface PotAsset {
 }
 
 const env = (k: string): string | undefined => {
-  const v = process.env[k];
+  const v = process.env[k] ?? DEPLOYMENT[k];
   return v && v.trim() !== "" ? v.trim() : undefined;
 };
 
@@ -105,7 +106,8 @@ export const config = {
   },
 
   rewards: {
-    feeCollector: addr("FEE_COLLECTOR_ADDRESS"),
+    /** Address(es) holding the reward pot (fee collector, distributor). */
+    feeCollectors: addrList("FEE_COLLECTOR_ADDRESS"),
     /** One or more addresses that send reward tokens to holders. */
     distributors: addrList("DISTRIBUTOR_ADDRESSES"),
     tradingFeeBps: int("TRADING_FEE_BPS", null),
@@ -119,6 +121,8 @@ export const config = {
     nextTimeFunction: env("DISTRIBUTOR_NEXT_TIME_FUNCTION") ?? null,
     /** Minimum $ELX balance (whole tokens) to be eligible. */
     minHolding: env("MIN_ELIGIBLE_HOLDING") ?? null,
+    /** Optional distributor view, e.g. "excluded(address)", that decides eligibility on-chain. */
+    excludedFunction: env("DISTRIBUTOR_EXCLUDED_FUNCTION") ?? null,
     excludedWallets: addrList("EXCLUDED_WALLETS"),
     pot: readPot(),
     basket: readBasket(),
@@ -134,6 +138,14 @@ export const config = {
     /** Price snapshots further than this from a round are not used. */
     priceToleranceSeconds: int("PRICE_TOLERANCE_SECONDS", 3600) ?? 3600,
     cronSecret: env("CRON_SECRET") ?? null,
+    /** Payout transfers below this raw amount are dust (rounding sweeps), not rewards. */
+    dustWei: BigInt(env("INDEXER_DUST_WEI") ?? "1000000000"),
+    /**
+     * Index on demand from API requests. Defaults to on when no Supabase is
+     * configured (local file / serverless /tmp storage).
+     */
+    onDemand: (env("INDEXER_ON_DEMAND") ?? (env("SUPABASE_URL") ? "false" : "true")) === "true",
+    onDemandSeconds: int("INDEXER_ON_DEMAND_SECONDS", 60) ?? 60,
   },
 
   supabase: {

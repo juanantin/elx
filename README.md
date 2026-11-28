@@ -24,27 +24,28 @@ To review the full dashboard design with sample numbers, set `SITE_MODE=demo`. D
 | `live` | Real data from the Elysium RPC, the indexer database and DexScreener. Missing configuration is reported, never guessed: panels show "Awaiting configuration" and `/api/status` lists the missing keys. |
 | `demo` | Clearly labeled sample data for design review. |
 
-## Going live: what must be supplied
+## Live deployment
 
-None of these values could be verified while building, so none are hardcoded. Set them in the environment (see `.env.example` for details on each):
+$ELX is live. The verified on-chain configuration is built in (`src/config/deployment.ts`), so a deploy with **no environment variables** serves the live dashboard. Any env var overrides its default.
 
-| Key | What |
+| | Address |
 |---|---|
-| `ELX_ADDRESS`, `ELX_DEPLOYMENT_BLOCK` | Deployed $ELX contract and its deployment block |
-| `ELX_TRADE_URL` | Official Volta trading page (enables the Buy buttons) |
-| `DISTRIBUTOR_ADDRESSES` | Address(es) that send reward tokens to holders |
-| `FEE_COLLECTOR_ADDRESS`, `POT_ASSET_*` | Where fees accumulate, and in which asset (pot panel) |
-| `TOKEN_<SYMBOL>_ADDRESS` ×5 | The five official basket token contracts |
-| `DISTRIBUTION_INTERVAL_SECONDS` or `DISTRIBUTOR_NEXT_TIME_FUNCTION` | Countdown source |
-| `TRADING_FEE_BPS`, `MIN_ELIGIBLE_HOLDING`, `EXCLUDED_WALLETS` | Mechanics shown on the site and used for eligibility |
-| `EXPLORER_URL` (+ optional `EXPLORER_API_URL`) | Transaction links and holder count |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET` | Production indexing |
+| ELX token | `0x6e952c2d36c794a8883e4dc1182A23f42782538b` (deployed at block 12,259,853) |
+| Market | Uniswap v4 ELX/KNTQ, pool id `0x7bd92eb5…1b58` |
+| Volta fee contract | `0x3ab88ddc3cf2a012af88b60828edb4553697e5dc` (takes fees, pays them out in KNTQ) |
+| $ELX fee collector | `0xb074897161e8b00d97d3f4163f73de12f7b8f4ba` (receives 70% of fee KNTQ) |
+| $ELX distributor | `0xc965f84d5e3d7def2f550a1dcbc44e117f3ecec5` (buys the basket, pays holders; `excluded(address)` view) |
+| Basket | VOLTA `0x0f79…68f7`, MONTRA `0x063F…F327`, LIQUIDV `0xd126…2f2D`, POCKET `0xF039…0E52`, BLOB `0x547A…aaaC` (the tokens the distributor actually buys) |
 
-Then set `SITE_MODE=live` and redeploy. No code changes are needed.
+How it was verified: the mint and the first trades of the ELX contract, the Volta fee contract's KNTQ outflows on ELX trades (70/30 split), the fee collector forwarding to the distributor, and the distributor's swaps and holder payouts.
 
-**Verified while building:** `https://rpc.elysium.kinetiq.xyz` serves chain ID `99901` (the old `rpc.volta.family` is closed). It is rate limited, so use a keyed RPC endpoint for indexing (the RPC error message points to Conduit). DexScreener lists Elysium as chain `elysium`.
+**Indexing on Vercel without a database.** With no Supabase configured, API requests index on demand (at most once a minute per server instance) into `/tmp`, rebuilding from the chain on a cold start; the Elysium RPC serves wide log ranges, so this takes seconds. Rounds from before an instance started are valued at the current price and marked "≈". Add Supabase (below) to keep distribution-time prices permanently.
 
-**Candidate basket addresses (unconfirmed):** DexScreener shows several tokens with each symbol on Elysium, including copies. The most liquid ones at build time were VOLTA `0x0f79…68f7` (another VOLTA `0x4674…095b` also has deep liquidity), MONTRA `0x063F…F327`, LIQUIDV `0xd126…2f2D`, POCKET "Pocket Perps" `0xF039…0E52`, and BLOB `0x547A…aaaC` or `0x69E5…B10B`. The team must confirm the official contracts before they go into config. Two "Elysium Index / ELX" tokens already trade on DexScreener (`0xCA5A…AE9E`, `0xAf17…06BC`); treat them as unverified until the team confirms the real deployment.
+**Still optional / not published on-chain:**
+- `DISTRIBUTION_INTERVAL_SECONDS` (or `DISTRIBUTOR_NEXT_TIME_FUNCTION`): the distributor is run by a keeper and exposes no schedule, so the panel counts up from the last on-chain round and shows the observed cadence. Set the interval to show a countdown instead.
+- `TRADING_FEE_BPS`, `MIN_ELIGIBLE_HOLDING`: shown on the site when set.
+- `EXPLORER_URL` (+ `EXPLORER_API_URL`): enables transaction links.
+- `RPC_URL`: the public RPC is rate limited; a keyed endpoint is recommended under real traffic.
 
 ## Architecture
 

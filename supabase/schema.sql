@@ -55,12 +55,15 @@ create table if not exists rounds (
   last_block  bigint not null,
   recipients  int not null,
   total_usd   double precision,
+  price_estimated boolean not null default false,
   spent       text,
   spent_usd   double precision,
   tokens      jsonb not null,
   txs         jsonb not null
 );
 create index if not exists rounds_ended_idx on rounds (ended_at);
+-- Upgrade path for databases created before price_estimated existed.
+alter table rounds add column if not exists price_estimated boolean not null default false;
 
 create table if not exists recipients (
   address     text primary key,

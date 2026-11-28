@@ -51,6 +51,8 @@ export interface RoundTokenRecord {
   recipients: number;
   priceUsd: number | null; // price at distribution time
   usd: number | null;
+  /** True when no snapshot near the round existed and a later price was used. */
+  priceEstimated?: boolean;
 }
 
 export interface RoundRecord {
@@ -61,6 +63,8 @@ export interface RoundRecord {
   lastBlock: number;
   recipients: number;
   totalUsd: number | null;
+  /** True when any token in the round was valued at a later (estimated) price. */
+  priceEstimated?: boolean;
   /** Pot asset spent on purchases for this round (raw) and its USD value. */
   spent: string | null;
   spentUsd: number | null;

@@ -71,6 +71,7 @@ export const demo = {
     return {
       totalDistributedUsd: rs.reduce((s, r) => s + r.usd, 0),
       unpricedRounds: 0,
+      estimatedRounds: 0,
       distributed24hUsd: rs.filter((r) => r.at >= now() - DAY).reduce((s, r) => s + r.usd, 0),
       holdersRewarded: 4892,
       completedRounds: rs.length,
@@ -94,7 +95,7 @@ export const demo = {
   next(): NextData {
     const rs = rounds();
     const lastAt = rs[rs.length - 1].at * 1000;
-    return { status: "scheduled", nextAt: lastAt + INTERVAL * 1000, lastAt, intervalSeconds: INTERVAL, round: rs.length + 1, source: "schedule" };
+    return { status: "scheduled", nextAt: lastAt + INTERVAL * 1000, lastAt, intervalSeconds: INTERVAL, round: rs.length + 1, source: "schedule", typicalIntervalSeconds: INTERVAL };
   },
   basket(range: RangeKey): BasketData {
     const rs = rounds();
@@ -146,6 +147,7 @@ export const demo = {
         startedAt: iso(r.at - 40),
         endedAt: iso(r.at),
         totalUsd: r.usd,
+        estimated: false,
         recipients: r.recipients,
         status: "completed",
         txHash: fakeHash(r.number),
@@ -161,6 +163,7 @@ export const demo = {
       startedAt: iso(r.at - 40),
       endedAt: iso(r.at),
       totalUsd: r.usd,
+      estimated: false,
       recipients: r.recipients,
       status: "completed",
       txHash: fakeHash(r.number),

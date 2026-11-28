@@ -18,28 +18,16 @@ function useNow(active: boolean) {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-function Countdown({ next, fallback }: { next: NextData | null; fallback: string }) {
-  const now = useNow(next?.status === "scheduled");
-  if (!next || next.status !== "scheduled" || next.nextAt == null) {
-    const label: Record<string, string> = {
-      due: "Executing soon",
-      in_progress: "Distributing",
-      awaiting_first: "Awaiting first round",
-      unknown: "Schedule pending",
-    };
-    return (
-      <div className="flex h-[76px] items-center sm:h-[88px]">
-        <span className="text-[28px] font-semibold tracking-[-0.02em] text-fg/90 sm:text-[30px]">{next ? label[next.status] ?? DASH : fallback}</span>
-      </div>
-    );
-  }
-  const left = Math.max(0, Math.floor((next.nextAt - now) / 1000));
-  const h = Math.floor(left / 3600);
-  const m = Math.floor((left % 3600) / 60);
-  const s = left % 60;
+/** No published schedule: count up from the last on-chain round instead of guessing a time. */
+const isElapsed = (n: NextData | null) => !!n && n.status === "unknown" && n.lastAt != null;
+
+function Digits({ secs, label }: { secs: number; label: string }) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
   const parts = h > 0 ? [[pad(h), "HRS"], [pad(m), "MIN"], [pad(s), "SEC"]] : [[pad(m), "MIN"], [pad(s), "SEC"]];
   return (
-    <div className="flex items-start gap-2" role="timer" aria-live="off" aria-label={`${h} hours ${m} minutes ${s} seconds until next distribution`}>
+    <div className="flex items-start gap-2" role="timer" aria-live="off" aria-label={`${h} hours ${m} minutes ${s} seconds ${label}`}>
       {parts.map(([v, l], i) => (
         <div key={l} className="flex items-start gap-2">
           {i > 0 && <span className="pt-1 text-[46px] font-semibold leading-none text-fg/45 sm:text-[60px]">:</span>}
@@ -53,9 +41,30 @@ function Countdown({ next, fallback }: { next: NextData | null; fallback: string
   );
 }
 
+function Countdown({ next, fallback }: { next: NextData | null; fallback: string }) {
+  const now = useNow(next?.status === "scheduled" || isElapsed(next));
+  if (isElapsed(next)) return <Digits secs={Math.max(0, Math.floor((now - next!.lastAt!) / 1000))} label="since the last distribution" />;
+  if (!next || next.status !== "scheduled" || next.nextAt == null) {
+    const label: Record<string, string> = {
+      due: "Executing soon",
+      in_progress: "Distributing",
+      awaiting_first: "Awaiting first round",
+      unknown: "Schedule pending",
+    };
+    return (
+      <div className="flex h-[76px] items-center sm:h-[88px]">
+        <span className="text-[28px] font-semibold tracking-[-0.02em] text-fg/90 sm:text-[30px]">{next ? label[next.status] ?? DASH : fallback}</span>
+      </div>
+    );
+  }
+  return <Digits secs={Math.max(0, Math.floor((next.nextAt - now) / 1000))} label="until the next distribution" />;
+}
+
 function Progress({ next }: { next: NextData | null }) {
-  const now = useNow(next?.status === "scheduled");
+  const now = useNow(next?.status === "scheduled" || isElapsed(next));
   let p: number | null = null;
+  // Elapsed mode: progress through the typical observed cycle (informational).
+  if (isElapsed(next) && next!.typicalIntervalSeconds) p = Math.min(1, (now - next!.lastAt!) / (next!.typicalIntervalSeconds * 1000));
   if (next?.status === "scheduled" && next.nextAt && next.lastAt) p = Math.min(1, Math.max(0, (now - next.lastAt) / (next.nextAt - next.lastAt)));
   if (next?.status === "due" || next?.status === "in_progress") p = 1;
   return (
@@ -70,7 +79,7 @@ const STATUS_TEXT: Record<string, string> = {
   due: "Due · awaiting on-chain execution",
   in_progress: "In progress · payouts being sent",
   awaiting_first: "Awaiting first distribution",
-  unknown: "Next time not yet determinable",
+  unknown: "Waiting for the next on-chain round",
 };
 
 export function NextDistribution({ cfg }: { cfg: PublicConfig }) {
@@ -85,10 +94,20 @@ export function NextDistribution({ cfg }: { cfg: PublicConfig }) {
       <div className="grid grid-cols-1 divide-y divide-line/70 lg:grid-cols-[1fr_1fr_1.55fr] lg:divide-x lg:divide-y-0">
         {/* Countdown */}
         <div className="px-6 py-6 sm:px-8 sm:py-7">
-          <p className="eyebrow mb-4 !text-fg/85">Next distribution</p>
+          <p className="eyebrow mb-4 !text-fg/85">{isElapsed(n) ? "Since last distribution" : "Next distribution"}</p>
           {loading && !n ? <Skeleton className="h-[64px] w-[200px]" /> : <Countdown next={n} fallback={next.env?.status === "prelaunch" ? "Awaiting launch" : next.env?.status === "unconfigured" ? "Awaiting setup" : DASH} />}
           <p className="mt-3 text-[12px] text-muted">
-            {n?.source === "contract" ? "Synced with the distributor contract" : n?.source === "schedule" ? "Per schedule, anchored on the last on-chain round" : next.env?.status === "prelaunch" ? "Starts after launch" : " "}
+            {n?.source === "contract"
+              ? "Synced with the distributor contract"
+              : n?.source === "schedule"
+                ? "Per schedule, anchored on the last on-chain round"
+                : isElapsed(n)
+                  ? n!.typicalIntervalSeconds
+                    ? `Rounds have run about every ${n!.typicalIntervalSeconds >= 120 ? `${Math.round(n!.typicalIntervalSeconds / 60)} min` : `${n!.typicalIntervalSeconds}s`} on-chain`
+                    : "Live from the distributor contract"
+                  : next.env?.status === "prelaunch"
+                    ? "Starts after launch"
+                    : "\u00a0"}
           </p>
         </div>
 

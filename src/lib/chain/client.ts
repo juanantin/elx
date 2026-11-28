@@ -15,12 +15,15 @@ export function getClient(): PublicClient {
     name: config.chain.name,
     nativeCurrency: { name: config.chain.nativeSymbol || "Native", symbol: config.chain.nativeSymbol || "ETH", decimals: 18 },
     rpcUrls: { default: { http: [config.chain.rpcUrl] } },
+    // Multicall3 (canonical address, deployed on Elysium) batches contract reads.
+    contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
     blockExplorers: config.chain.explorerUrl
       ? { default: { name: "Explorer", url: config.chain.explorerUrl } }
       : undefined,
   });
   client = createPublicClient({
     chain,
+    batch: { multicall: { wait: 16 } },
     transport: http(config.chain.rpcUrl, {
       // Public Elysium RPCs are rate limited; avoid large JSON-RPC batches
       // and back off exponentially (viem doubles retryDelay per attempt).

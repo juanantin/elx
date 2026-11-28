@@ -1,5 +1,5 @@
 import "server-only";
-import { parseUnits, type Address } from "viem";
+import { parseAbiItem, parseUnits, type AbiFunction, type Address } from "viem";
 import { config, explorerTx } from "@/config/site";
 import { erc20Abi, getClient } from "@/lib/chain/client";
 import { getPrices } from "@/lib/prices/dexscreener";
@@ -27,11 +27,22 @@ export async function getWallet(address: Address): Promise<WalletData> {
     store.walletPayouts(address),
   ]);
 
+  // The distributor's own exclusion list is authoritative when available.
+  let contractExcluded = false;
+  if (config.rewards.excludedFunction && config.rewards.distributors[0]) {
+    try {
+      const fn = parseAbiItem(`function ${config.rewards.excludedFunction} view returns (bool)`) as AbiFunction;
+      contractExcluded = (await client.readContract({ address: config.rewards.distributors[0], abi: [fn], functionName: fn.name, args: [address] })) as boolean;
+    } catch (e) {
+      console.warn("[wallet] excluded() read failed:", (e as Error).message);
+    }
+  }
+
   // Eligibility
   const min = config.rewards.minHolding ? parseUnits(config.rewards.minHolding, config.elx.decimals) : 0n;
   let eligible: boolean | null = true;
   let reason: string | null = null;
-  if (isExcluded) {
+  if (isExcluded || contractExcluded) {
     eligible = false;
     reason = "Excluded wallet (protocol, pool or team address)";
   } else if (balance === 0n) {
@@ -106,7 +117,7 @@ export async function getWallet(address: Address): Promise<WalletData> {
   });
 
   let estimatedNextUsd: number | null = null;
-  if (share != null && config.rewards.feeCollector) {
+  if (share != null && config.rewards.feeCollectors.length) {
     try {
       const pot = await getPot();
       estimatedNextUsd = pot.usd != null ? pot.usd * share : null;

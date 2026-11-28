@@ -10,7 +10,8 @@ let store: Store | null = null;
 export function getStore(): Store {
   if (store) return store;
   const { url, serviceRoleKey } = config.supabase;
-  store = url && serviceRoleKey ? new SupabaseStore(url, serviceRoleKey) : new FileStore();
+  // On Vercel only /tmp is writable; it lives as long as the function instance.
+  store = url && serviceRoleKey ? new SupabaseStore(url, serviceRoleKey) : new FileStore(process.env.VERCEL ? "/tmp/elx-index" : undefined);
   return store;
 }
 

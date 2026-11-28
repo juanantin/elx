@@ -35,6 +35,7 @@ export async function getStats(): Promise<StatsData> {
   return {
     totalDistributedUsd: rounds.length ? priced.reduce((s, r) => s + r.totalUsd!, 0) : 0,
     unpricedRounds: rounds.length - priced.length,
+    estimatedRounds: rounds.filter((r) => r.priceEstimated).length,
     distributed24hUsd: rounds.filter((r) => r.endedAt >= since24).reduce((s, r) => s + (r.totalUsd ?? 0), 0),
     holdersRewarded: holders,
     completedRounds: rounds.length,
@@ -48,19 +49,33 @@ export async function getStats(): Promise<StatsData> {
 
 export function potRequires(): string[] {
   const m: string[] = [];
-  if (!config.rewards.feeCollector) m.push("FEE_COLLECTOR_ADDRESS");
+  if (!config.rewards.feeCollectors.length) m.push("FEE_COLLECTOR_ADDRESS");
   if (config.rewards.pot.kind === "erc20" && !config.rewards.pot.address) m.push("POT_ASSET_ADDRESS");
   return m;
 }
 
+let potCache: { at: number; data: PotData } | null = null;
+
+/** Current pot, cached briefly: it is read by both the pot panel and wallet estimates. */
 export async function getPot(): Promise<PotData> {
+  if (potCache && Date.now() - potCache.at < 15_000) return potCache.data;
+  const data = await readPot();
+  potCache = { at: Date.now(), data };
+  return data;
+}
+
+async function readPot(): Promise<PotData> {
   const client = getClient();
   const pot = config.rewards.pot;
-  const collector = config.rewards.feeCollector!;
-  const raw =
-    pot.kind === "native"
-      ? await client.getBalance({ address: collector })
-      : await client.readContract({ address: pot.address!, abi: erc20Abi, functionName: "balanceOf", args: [collector] });
+  // The pot is everything waiting to be used: fee collector + distributor balances.
+  const balances = await Promise.all(
+    config.rewards.feeCollectors.map((holder) =>
+      pot.kind === "native"
+        ? client.getBalance({ address: holder })
+        : client.readContract({ address: pot.address!, abi: erc20Abi, functionName: "balanceOf", args: [holder] }),
+    ),
+  );
+  const raw = balances.reduce((s, b) => s + b, 0n);
   let priceUsd: number | null = null;
   if (pot.priceAddress) {
     try {
@@ -88,28 +103,26 @@ export async function getPot(): Promise<PotData> {
 
 export async function getNext(): Promise<NextData> {
   const store = getStore();
-  const [last, open, count] = await Promise.all([store.getLastRound(), store.getOpenDistributionTxs(), store.countRounds()]);
+  const [recent, open, count] = await Promise.all([store.listRounds(0, 11), store.getOpenDistributionTxs(), store.countRounds()]);
+  const last = recent[0] ?? null;
   const interval = config.rewards.intervalSeconds;
   const lastAt = last ? last.endedAt * 1000 : null;
   const round = count + 1;
 
-  if (open.length) {
-    return { status: "in_progress", nextAt: null, lastAt, intervalSeconds: interval, round, source: null };
-  }
+  // Observed cadence: median gap between recent rounds (informational only).
+  const gaps = recent.slice(0, -1).map((r, i) => r.endedAt - recent[i + 1].endedAt).filter((g) => g > 0).sort((x, y) => x - y);
+  const typicalIntervalSeconds = gaps.length >= 2 ? gaps[Math.floor(gaps.length / 2)] : null;
+  const base = { lastAt, intervalSeconds: interval, round, typicalIntervalSeconds };
+
+  if (open.length) return { ...base, status: "in_progress", nextAt: null, source: null };
 
   // Authoritative: read the schedule from the distributor contract.
   if (config.rewards.nextTimeFunction && config.rewards.distributors[0]) {
     try {
       const fn = parseAbiItem(`function ${config.rewards.nextTimeFunction} view returns (uint256)`) as AbiFunction;
-      const ts = (await getClient().readContract({
-        address: config.rewards.distributors[0],
-        abi: [fn],
-        functionName: fn.name,
-      })) as bigint;
+      const ts = (await getClient().readContract({ address: config.rewards.distributors[0], abi: [fn], functionName: fn.name })) as bigint;
       const nextAt = Number(ts) * 1000;
-      if (nextAt > 0) {
-        return { status: nextAt > Date.now() ? "scheduled" : "due", nextAt, lastAt, intervalSeconds: interval, round, source: "contract" };
-      }
+      if (nextAt > 0) return { ...base, status: nextAt > Date.now() ? "scheduled" : "due", nextAt, source: "contract" };
     } catch (e) {
       console.warn("[next] contract read failed:", (e as Error).message);
     }
@@ -118,10 +131,10 @@ export async function getNext(): Promise<NextData> {
   // Fixed schedule anchored on the last real on-chain distribution.
   if (interval && lastAt) {
     const nextAt = lastAt + interval * 1000;
-    return { status: nextAt > Date.now() ? "scheduled" : "due", nextAt, lastAt, intervalSeconds: interval, round, source: "schedule" };
+    return { ...base, status: nextAt > Date.now() ? "scheduled" : "due", nextAt, source: "schedule" };
   }
 
-  return { status: last ? "unknown" : "awaiting_first", nextAt: null, lastAt, intervalSeconds: interval, round, source: null };
+  return { ...base, status: last ? "unknown" : "awaiting_first", nextAt: null, source: null };
 }
 
 /* ---------------- Basket ---------------- */
@@ -204,8 +217,11 @@ function summary(r: RoundRecord): RoundSummary {
     startedAt: new Date(r.startedAt * 1000).toISOString(),
     endedAt: new Date(r.endedAt * 1000).toISOString(),
     totalUsd: r.totalUsd,
+    estimated: !!r.priceEstimated,
     recipients: r.recipients,
-    status: r.tokens.some((t) => t.purchased != null && BigInt(t.purchased) > BigInt(t.distributed)) ? "partial" : "completed",
+    // Purchases run continuously, so tokens bought in a round's window but not yet
+    // paid out simply carry over to the next round; that is not a failed round.
+    status: "completed",
     txHash: lastDist?.hash ?? null,
     txUrl: lastDist ? explorerTx(lastDist.hash) : null,
   };

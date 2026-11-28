@@ -58,7 +58,8 @@ export function GlobalStats() {
         sub={
           <>
             <span className="num text-fg/85">{usd(s?.distributed24hUsd)}</span> in the last 24h
-            {s?.unpricedRounds ? <span className="block text-muted/70">{s.unpricedRounds} round(s) without a distribution-time price excluded</span> : null}
+            {s?.estimatedRounds ? <span className="block text-muted/70">≈ includes {s.estimatedRounds} early round{s.estimatedRounds === 1 ? "" : "s"} valued at current prices</span> : null}
+            {s?.unpricedRounds ? <span className="block text-muted/70">{s.unpricedRounds} round(s) without a price excluded</span> : null}
           </>
         }
       />

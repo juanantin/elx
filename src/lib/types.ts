@@ -28,6 +28,8 @@ export interface StatsData {
   totalDistributedUsd: number | null;
   /** Rounds whose USD value could not be priced at distribution time. */
   unpricedRounds: number;
+  /** Rounds valued at a later price because no snapshot near the round existed. */
+  estimatedRounds: number;
   distributed24hUsd: number | null;
   holdersRewarded: number | null;
   completedRounds: number | null;
@@ -62,6 +64,8 @@ export interface NextData {
   round: number | null;
   /** Where the timing comes from. */
   source: "contract" | "schedule" | null;
+  /** Median spacing of recent rounds, observed on-chain (informational). */
+  typicalIntervalSeconds: number | null;
 }
 
 export interface BasketRow {
@@ -109,6 +113,8 @@ export interface RoundSummary {
   startedAt: string;
   endedAt: string;
   totalUsd: number | null;
+  /** USD value uses a later price (no snapshot near the round). */
+  estimated: boolean;
   recipients: number;
   status: "completed" | "in_progress" | "partial";
   txUrl: string | null;

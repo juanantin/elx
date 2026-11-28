@@ -27,7 +27,7 @@ function RoundExpansion({ n }: { n: number }) {
             <span className="text-muted">Bought {amount(t.purchasedAmount)}</span>
             <span className="text-right text-muted">Sent {amount(t.distributedAmount)}</span>
             {t.spentAmount != null && <span className="col-span-2 text-muted">Spent {amount(t.spentAmount, 4)} {d.potSymbol}</span>}
-            {t.undistributedAmount && <span className="col-span-2 text-warn">{amount(t.undistributedAmount)} not distributed</span>}
+            {t.undistributedAmount && <span className="col-span-2 text-muted">{amount(t.undistributedAmount)} carried to next round</span>}
           </li>
         ))}
       </ul>
@@ -51,7 +51,7 @@ function RoundExpansion({ n }: { n: number }) {
                 <td className="num py-2 text-right text-fg/85">{amount(t.purchasedAmount)}</td>
                 <td className="num py-2 text-right">
                   {amount(t.distributedAmount)}
-                  {t.undistributedAmount && <span className="block text-[10px] text-warn">{amount(t.undistributedAmount)} not distributed</span>}
+                  {t.undistributedAmount && <span className="block text-[10px] text-muted">{amount(t.undistributedAmount)} carried to next round</span>}
                 </td>
                 <td className="num py-2 text-right text-fg/85">{int(t.recipients)}</td>
                 <td className="num py-2 text-right">{usd(t.usd, { cents: true })}</td>
@@ -152,7 +152,7 @@ export function DistributionHistory() {
                         </td>
                         <td className="num text-fg/85">{dateTime(r.endedAt)}</td>
                         <td className="num hidden text-fg/85 sm:table-cell">{int(r.recipients)}</td>
-                        <td className="num text-right font-semibold">{r.totalUsd != null ? usd(r.totalUsd) : <span className="font-normal text-muted" title="No distribution-time price available">Unpriced</span>}</td>
+                        <td className="num text-right font-semibold">{r.totalUsd != null ? <span title={r.estimated ? "Valued at a later price: no price snapshot near this round" : undefined}>{r.estimated ? "≈ " : ""}{usd(r.totalUsd)}</span> : <span className="font-normal text-muted" title="No distribution-time price available">Unpriced</span>}</td>
                         <td className={`hidden text-right text-[12px] capitalize sm:table-cell ${STATUS_STYLE[r.status] ?? ""}`}>{r.status.replace("_", " ")}</td>
                         <td className="text-right">
                           <TxLink url={r.txUrl} hash={r.txHash} />

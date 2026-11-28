@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { config, missingLiveConfig } from "@/config/site";
+import { ensureIndexed } from "@/lib/indexer/ondemand";
 import { getStore } from "@/lib/store";
 import type { ApiEnvelope } from "@/lib/types";
 
@@ -42,6 +43,7 @@ export async function resolve<T>(opts: {
     return { status: "unconfigured", data: null, updatedAt: null, stale: false, missing, message: "Live data is not configured yet" };
   }
   try {
+    if (opts.indexed) await ensureIndexed();
     const data = await opts.live();
     if (opts.indexed) {
       const f = await indexerFreshness();
