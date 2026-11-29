@@ -77,7 +77,8 @@ export function Freshness({ env, failed, fetchedAt }: { env: ApiEnvelope<unknown
     return () => clearInterval(t);
   }, []);
   if (!env) return null;
-  const s = STATUS_COPY[failed ? "unavailable" : env.status] ?? STATUS_COPY.error;
+  const syncing = env.status === "unavailable" && env.message?.startsWith("Syncing");
+  const s = syncing ? { label: "Syncing with the chain", tone: "muted" as const } : STATUS_COPY[failed ? "unavailable" : env.status] ?? STATUS_COPY.error;
   const tone = env.stale && s.tone === "ok" ? "warn" : s.tone;
   const updated = env.updatedAt ?? (fetchedAt ? new Date(fetchedAt).toISOString() : null);
   return (

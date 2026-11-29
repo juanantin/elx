@@ -43,7 +43,14 @@ export async function resolve<T>(opts: {
     return { status: "unconfigured", data: null, updatedAt: null, stale: false, missing, message: "Live data is not configured yet" };
   }
   try {
-    if (opts.indexed) await ensureIndexed();
+    if (opts.indexed) {
+      await ensureIndexed();
+      // A fresh server whose first backfill has not finished yet must not
+      // report zeros as if they were real totals.
+      if (!(await getStore().getState())) {
+        return { status: "unavailable", data: null, updatedAt: null, stale: true, message: "Syncing with the chain" };
+      }
+    }
     const data = await opts.live();
     if (opts.indexed) {
       const f = await indexerFreshness();
