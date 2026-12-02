@@ -4,6 +4,8 @@ import { indexerFreshness } from "@/lib/services/common";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 
 /** Operational status: mode, missing configuration and indexer freshness. No secrets. */
 export async function GET() {

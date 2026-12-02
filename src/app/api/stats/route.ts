@@ -3,6 +3,8 @@ import { json, resolve } from "@/lib/services/common";
 import { getStats } from "@/lib/services/rewards";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 
 export async function GET() {
   return json(await resolve({ live: getStats, demo: demo.stats, indexed: true }));

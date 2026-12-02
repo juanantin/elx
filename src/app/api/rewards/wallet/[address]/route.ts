@@ -5,6 +5,8 @@ import { json, resolve } from "@/lib/services/common";
 import { getWallet } from "@/lib/services/wallet";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 
 export async function GET(_req: Request, ctx: { params: Promise<{ address: string }> }) {
   const { address } = await ctx.params;

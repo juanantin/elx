@@ -4,6 +4,8 @@ import { json, resolve } from "@/lib/services/common";
 import { getHistory, getRoundDetail } from "@/lib/services/rewards";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 
 /**
  * GET /api/rewards/history?page=1&pageSize=10  -> paginated rounds

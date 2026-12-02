@@ -1,7 +1,7 @@
 import "server-only";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { config, missingLiveConfig } from "@/config/site";
-import { ensureIndexed } from "@/lib/indexer/ondemand";
+import { currentRun, ensureIndexed, isBackfilling } from "@/lib/indexer/ondemand";
 import { getStore } from "@/lib/store";
 import type { ApiEnvelope } from "@/lib/types";
 
@@ -45,9 +45,12 @@ export async function resolve<T>(opts: {
   try {
     if (opts.indexed) {
       await ensureIndexed();
+      // Let an unfinished run keep going after this response is sent (serverless).
+      const run = currentRun();
+      if (run) after(() => run);
       // A fresh server whose first backfill has not finished yet must not
       // report zeros as if they were real totals.
-      if (!(await getStore().getState())) {
+      if (isBackfilling() || !(await getStore().getState())) {
         return { status: "unavailable", data: null, updatedAt: null, stale: true, message: "Syncing with the chain" };
       }
     }

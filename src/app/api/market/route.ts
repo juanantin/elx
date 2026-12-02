@@ -4,6 +4,8 @@ import { json, resolve } from "@/lib/services/common";
 import { getMarket } from "@/lib/services/market";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 
 export async function GET() {
   return json(

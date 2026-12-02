@@ -5,6 +5,8 @@ import { getBasket } from "@/lib/services/rewards";
 import type { RangeKey } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+// Room for a cold-start chain backfill on serverless hosts.
+export const maxDuration = 60;
 const RANGES: RangeKey[] = ["24h", "7d", "30d", "all"];
 
 export async function GET(req: NextRequest) {
